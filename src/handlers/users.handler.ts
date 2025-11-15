@@ -24,10 +24,10 @@ export async function getUserById(req: Request, res: Response) {
   const id = req.params.id;
 
   if (!id) {
-    throw new BadRequestError({ message: 'Missing required param: id'});
+    throw new BadRequestError({ message: "Missing required param: id" });
   }
 
-  const user = await UserService.findOne({ userId: _.toNumber(id) });
+  const user = await UserService.findOne({ userId: id });
   if (!user) {
     throw new NotFoundError({ message: `User with ID ${id} not found` });
   }
@@ -38,9 +38,7 @@ export async function getUserById(req: Request, res: Response) {
   });
 }
 
-
 export async function createUser(request: Request, response: Response) {
-
   const userData = validate.schema_validate(createUserSchema, request.body);
 
   const newUser = await UserService.createUser({ userData });
@@ -54,12 +52,12 @@ export async function createUser(request: Request, response: Response) {
 export async function updateUser(request: Request, response: Response) {
   const id = request.params.id;
   if (!id) {
-    throw new BadRequestError({ message: 'Missing required param: id'});
+    throw new BadRequestError({ message: "Missing required param: id" });
   }
 
   const userData = validate.schema_validate(updateUserSchema, request.body);
 
-  const updatedUser = await UserService.updateUser({ userId: _.toNumber(id), userData: userData });
+  const updatedUser = await UserService.updateUser({ userId: id, userData: userData });
 
   response.status(200).json({
     success: true,
@@ -70,10 +68,10 @@ export async function updateUser(request: Request, response: Response) {
 export async function deleteUser(request: Request, response: Response) {
   const id = request.params.id;
   if (!id) {
-    throw new BadRequestError({ message: 'Missing required param: id'});
+    throw new BadRequestError({ message: "Missing required param: id" });
   }
 
-  await UserService.deleteUser(_.toNumber(id));
+  await UserService.deleteUser(id);
 
   response.status(200).json({
     success: true,

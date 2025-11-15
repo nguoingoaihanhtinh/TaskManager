@@ -3,7 +3,7 @@ import { JWTError, InternalServerError } from "./errors";
 import { env } from "@/config/env";
 
 export interface JWTPayload {
-  userId: number;
+  userId: string;
   email: string;
   role: string;
 }

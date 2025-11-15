@@ -27,10 +27,10 @@ export class UserService {
       throw new BadRequestError({ message: `Invalid email or password` });
     }
 
-    const { password, ...user } = curUser.get({ plain: true });
+    const { password, ...user } = curUser;
 
     const token = generateToken({
-      userId: user.user_id,
+      userId: user._id?.toString() ?? "",
       email: user.email,
       role: user.role,
     });
@@ -53,9 +53,11 @@ export class UserService {
 
     const newUser = await userRepository.create({
       userData: {
-        ...userData,
-        role: "user",
+        email: userData.email,
         password: hashedPassword,
+        firstName: userData.first_name,
+        lastName: userData.last_name,
+        role: "user",
       },
     });
 
@@ -67,7 +69,7 @@ export class UserService {
     return data;
   }
 
-  async findOne(input: { userId: number }) {
+  async findOne(input: { userId: string }) {
     const { userId } = input;
 
     const user = await userRepository.findOne({ user_id: userId });
@@ -83,8 +85,11 @@ export class UserService {
 
     const newUser = await userRepository.create({
       userData: {
-        ...userData,
+        email: userData.email,
         password: hashedPassword,
+        firstName: userData.first_name,
+        lastName: userData.last_name,
+        role: userData.role,
         avatar: _.get(userData, "avatar", null),
       },
     });
@@ -92,7 +97,7 @@ export class UserService {
     return newUser;
   }
 
-  async updateUser(input: { userId: number; userData: UpdateUserDto }) {
+  async updateUser(input: { userId: string; userData: UpdateUserDto }) {
     const { userId, userData } = input;
 
     const existingUser = await this.findOne({ userId });
@@ -103,7 +108,7 @@ export class UserService {
     // Check email uniqueness if email is being updated
     if (userData.email) {
       const userWithEmail = await userRepository.findOne({ email: userData.email });
-      if (userWithEmail && userWithEmail.user_id !== userId) {
+      if (userWithEmail && userWithEmail._id?.toString() !== userId) {
         throw new BadRequestError({ message: "Email already exists" });
       }
     }
@@ -112,7 +117,7 @@ export class UserService {
     if (
       userData.updated_at &&
       existingUser.updated_at &&
-      userData.updated_at !== existingUser.updated_at.toISOString()
+      userData.updated_at !== new Date(existingUser.updated_at).toISOString()
     ) {
       throw new BadRequestError({
         message: "Record was modified by another user. Please refresh and try again.",
@@ -124,8 +129,8 @@ export class UserService {
       {
         avatar: userData.avatar ?? null,
         email: userData.email,
-        first_name: userData.first_name,
-        last_name: userData.last_name,
+        firstName: userData.first_name,
+        lastName: userData.last_name,
         role: userData.role,
         updated_at: new Date(),
       },
@@ -140,7 +145,7 @@ export class UserService {
     return updatedUser;
   }
 
-  async deleteUser(userId: number) {
+  async deleteUser(userId: string) {
     const deletedUser = await userRepository.delete(userId);
 
     if (!deletedUser) {

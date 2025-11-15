@@ -2,14 +2,14 @@
  * @swagger
  * tags:
  *   name: Auth
- *   description: Authentication endpoints
+ *   description: Authentication endpoints for login, registration, and user profile.
  */
 
 /**
  * @swagger
  * /api/auth/login:
  *   post:
- *     summary: Login user
+ *     summary: User login
  *     tags: [Auth]
  *     requestBody:
  *       required: true
@@ -32,7 +32,7 @@
  *                 description: User's password (must contain uppercase, lowercase, number, special character)
  *     responses:
  *       200:
- *         description: Login successful
+ *         description: Login successful, returns JWT token and user info
  *         content:
  *           application/json:
  *             schema:
@@ -41,6 +41,19 @@
  *                 token:
  *                   type: string
  *                   description: JWT access token
+ *                 user:
+ *                   type: object
+ *                   properties:
+ *                     _id:
+ *                       type: string
+ *                     email:
+ *                       type: string
+ *                     first_name:
+ *                       type: string
+ *                     last_name:
+ *                       type: string
+ *                     role:
+ *                       type: string
  *       400:
  *         description: Invalid credentials
  *       401:
@@ -51,7 +64,7 @@
  * @swagger
  * /api/auth/register:
  *   post:
- *     summary: Register new user
+ *     summary: Register a new user
  *     tags: [Auth]
  *     requestBody:
  *       required: true
@@ -69,22 +82,17 @@
  *               email:
  *                 type: string
  *                 format: email
- *                 description: User's email address
  *               first_name:
  *                 type: string
- *                 description: User's first name
  *               last_name:
  *                 type: string
- *                 description: User's last name
  *               password:
  *                 type: string
  *                 format: password
  *                 minLength: 8
- *                 description: Password (must contain uppercase, lowercase, number, special character)
  *               confirm_password:
  *                 type: string
  *                 format: password
- *                 description: Must match password field
  *     responses:
  *       201:
  *         description: User registered successfully
@@ -110,15 +118,15 @@
  *             schema:
  *               type: object
  *               properties:
- *                 id:
+ *                 _id:
  *                   type: string
- *                   format: uuid
  *                 email:
  *                   type: string
- *                   format: email
  *                 first_name:
  *                   type: string
  *                 last_name:
+ *                   type: string
+ *                 role:
  *                   type: string
  *       401:
  *         description: Unauthorized - Invalid or missing token

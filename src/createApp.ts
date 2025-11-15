@@ -2,14 +2,17 @@
 import "express-async-errors";
 import express from "express";
 import cors from "cors";
-import testRoutes from "./routes/test.route";
 import userRoutes from "./routes/users.route";
 import authRoutes from "./routes/auth.route";
 import { requestLogger, errorHandler } from "@/middlewares";
+
 import { specs, swaggerUi } from "./config/swagger";
 import logger from "./utils/logger";
 
-export const createApp = () => {
+import { connectMongo } from "./config/mongodb";
+
+export const createApp = async () => {
+  await connectMongo();
   const app = express();
 
   // Middlewares
@@ -28,7 +31,6 @@ export const createApp = () => {
   logger.info("📚 Swagger API documentation is available at http://localhost:3000/api-docs");
 
   // Routes
-  app.use("/api/test", testRoutes);
   app.use("/api/auth", authRoutes);
   app.use("/api/users", userRoutes);
 

@@ -1,8 +1,8 @@
-import { getTestStatus } from "@/handlers/test.handler";
-import { Router } from "express";
+// import { getTestStatus } from "@/handlers/test.handler";
+// import { Router } from "express";
 
-const router = Router();
+// const router = Router();
 
-router.get("/status", getTestStatus);
+// router.get("/status", getTestStatus);
 
-export default router;
+// export default router;

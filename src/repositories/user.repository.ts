@@ -1,89 +1,81 @@
-import { User, UserCreationAttributes } from "@/models/user.model";
+import { User } from "@/models/user.model";
 import { UserQueryParams } from "@/types/user.query-params";
 import { NotFoundError } from "@/utils/errors";
-import _ from "lodash";
+import { connectMongo } from "@/config/mongodb";
+import { ObjectId } from "mongodb";
 
 export class UserRepository {
-  public readonly fields = [
-    "user_id",
-    "email",
-    "first_name",
-    "last_name",
-    "avatar",
-    "role",
-    "is_verified",
-    "created_at",
-    "updated_at",
-  ];
+  private collectionName = "users";
 
   async findAll(input: UserQueryParams) {
-    const page = _.get(input, "page", 1);
-    const limit = _.get(input, "limit", 10);
-    const offset = (page - 1) * limit;
+    const db = await connectMongo();
+    const page = input.page || 1;
+    const limit = input.limit || 10;
+    const skip = (page - 1) * limit;
 
-    const where: any = {};
-    if (input.user_id) where.user_id = input.user_id;
-    if (input.email) where.email = input.email;
-    if (input.first_name) where.first_name = input.first_name;
-    if (input.last_name) where.last_name = input.last_name;
-    if (input.role) where.role = input.role;
+    const filter: any = {};
+    if (input.user_id) filter._id = new ObjectId(input.user_id);
+    if (input.email) filter.email = input.email;
+    if (input.first_name) filter.firstName = input.first_name;
+    if (input.last_name) filter.lastName = input.last_name;
+    if (input.role) filter.role = input.role;
 
-    const { rows: data, count } = await User.findAndCountAll({
-      where,
-      offset,
-      limit,
-      attributes: this.fields,
-    });
+    const data = await db.collection(this.collectionName).find(filter).skip(skip).limit(limit).toArray();
+
+    const total = await db.collection(this.collectionName).countDocuments(filter);
 
     return {
       data,
       pagination: {
         page,
         limit,
-        total: count,
-        total_pages: Math.ceil(count / limit),
+        total,
+        total_pages: Math.ceil(total / limit),
       },
     };
   }
 
   async findOne(input: UserQueryParams) {
-    const where: any = {};
-    if (input.user_id) where.user_id = input.user_id;
-    if (input.email) where.email = input.email;
+    const db = await connectMongo();
+    const filter: any = {};
+    if (input.user_id) filter._id = new ObjectId(input.user_id);
+    if (input.email) filter.email = input.email;
 
-    const user = await User.findOne({
-      where,
-      attributes: this.fields,
-    });
-
+    const user = await db.collection(this.collectionName).findOne(filter);
     return user;
   }
 
-  async create(input: { userData: UserCreationAttributes }) {
-    const user = await User.create(input.userData);
-    return user;
+  async create(input: { userData: Omit<User, "id"> }) {
+    const db = await connectMongo();
+    // Remove undefined fields for MongoDB compatibility
+    const doc: any = {};
+    for (const key in input.userData) {
+      if (input.userData[key as keyof User] !== undefined) {
+        doc[key] = input.userData[key as keyof User];
+      }
+    }
+    const result = await db.collection(this.collectionName).insertOne(doc);
+    return { ...doc, _id: result.insertedId };
   }
 
-  async update(input: { userId: number; userData: Partial<UserCreationAttributes> }) {
-    const [affectedCount, affectedRows] = await User.update(input.userData, {
-      where: { user_id: input.userId },
-      returning: true,
-    });
-
-    if (affectedCount === 0) {
+  async update(input: { userId: string; userData: Partial<User> }) {
+    const db = await connectMongo();
+    const result = await db
+      .collection(this.collectionName)
+      .findOneAndUpdate({ _id: new ObjectId(input.userId) }, { $set: input.userData }, { returnDocument: "after" });
+    if (!result || !result.value) {
       throw new NotFoundError({ message: `User with ID ${input.userId} not found` });
     }
-
-    return affectedRows[0];
+    return result.value;
   }
 
-  async delete(userId: number) {
-    const user = await User.findOne({ where: { user_id: userId } });
-    if (!user) {
+  async delete(userId: string) {
+    const db = await connectMongo();
+    const result = await db.collection(this.collectionName).findOneAndDelete({ _id: new ObjectId(userId) });
+    if (!result || !result.value) {
       throw new NotFoundError({ message: `User with ID ${userId} not found` });
     }
-    await user.destroy();
-    return user;
+    return result.value;
   }
 }
 
